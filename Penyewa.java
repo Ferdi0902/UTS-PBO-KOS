@@ -17,3 +17,13 @@ public class Main {
         System.out.println("Penyewa: " + penyewa1.getNama());
     }
 }
+
+// Tambahkan metode ini di dalam class Penyewa
+public void bayarTagihan(double tagihan) {
+    if (this.saldo >= tagihan) {
+        this.saldo -= tagihan;
+        System.out.println("Pembayaran berhasil! Sisa saldo: " + this.saldo);
+    } else {
+        System.out.println("Saldo tidak cukup!");
+    }
+}
