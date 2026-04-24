@@ -1,0 +1,240 @@
+// ============================================================
+//  KOST-HUB - Manajemen Kos Mahasiswa
+//  Implementasi Enkapsulasi Kotlin (Tahap 3)
+//  Entitas: Penyewa, BapakKos, Kamar
+// ============================================================
+
+// ENUM: Status Kamar
+enum class StatusKamar {
+    TERSEDIA, TERISI
+}
+
+// ============================================================
+// CLASS: Kamar
+// ============================================================
+class Kamar(
+    private val idKamar: String,
+    private val nomorKamar: Int,
+    private val tipe: String,
+    private val hargaSewa: Double
+) {
+    private var status: StatusKamar = StatusKamar.TERSEDIA
+
+    fun getIdKamar(): String = idKamar
+    fun getNomorKamar(): Int = nomorKamar
+    fun getTipe(): String = tipe
+    fun getHargaSewa(): Double = hargaSewa
+    fun getStatus(): StatusKamar = status
+
+    fun pesan(): Boolean {
+        return if (status == StatusKamar.TERSEDIA) {
+            status = StatusKamar.TERISI
+            println("[Kamar] Kamar $nomorKamar ($tipe) berhasil dipesan.")
+            true
+        } else {
+            println("[Kamar] GAGAL: Kamar $nomorKamar berstatus TERISI.")
+            false
+        }
+    }
+
+    fun kosongkan() {
+        status = StatusKamar.TERSEDIA
+        println("[Kamar] Kamar $nomorKamar kini TERSEDIA kembali.")
+    }
+
+    fun printInfo() {
+        println("  Nomor  : $nomorKamar")
+        println("  Tipe   : $tipe")
+        println("  Harga  : Rp${hargaSewa.toLong()}/bulan")
+        println("  Status : $status")
+    }
+}
+
+// ============================================================
+// CLASS: BapakKos
+// ============================================================
+class BapakKos(
+    private val idBapakKos: String,
+    private val nama: String,
+    private val noRekening: String
+) {
+    private var totalPendapatan: Double = 0.0
+    private val daftarKamar: MutableList<Kamar> = mutableListOf()
+
+    fun getNama(): String = nama
+    fun getTotalPendapatan(): Double = totalPendapatan
+
+    fun tambahKamar(kamar: Kamar) {
+        daftarKamar.add(kamar)
+        println("[BapakKos] Kamar ${kamar.getNomorKamar()} ditambahkan.")
+    }
+
+    fun terimaPembayaran(jumlah: Double) {
+        totalPendapatan += jumlah
+        println("[BapakKos] Pembayaran diterima.")
+        println("  Jumlah      : Rp${jumlah.toLong()}")
+        println("  Total Saldo : Rp${totalPendapatan.toLong()}")
+    }
+
+    fun lihatLaporan() {
+        println("==============================")
+        println("  LAPORAN BAPAKKOS")
+        println("==============================")
+        println("  Nama             : $nama")
+        println("  No. Rekening     : $noRekening")
+        println("  Total Kamar      : ${daftarKamar.size}")
+        println("  Total Pendapatan : Rp${totalPendapatan.toLong()}")
+        println("------------------------------")
+        println("  Daftar Kamar :")
+        daftarKamar.forEachIndexed { i, kamar ->
+            println("  [${i + 1}]")
+            kamar.printInfo()
+        }
+        println("==============================")
+    }
+}
+
+// ============================================================
+// CLASS: Penyewa
+// ============================================================
+class Penyewa(
+    private val nim: String,
+    private val nama: String,
+    private val email: String,
+    saldoAwal: Double
+) {
+    private var saldo: Double = saldoAwal
+    private var kamarDisewa: Kamar? = null
+
+    fun getNama(): String = nama
+    fun getNim(): String = nim
+    fun getSaldo(): Double = saldo
+    fun getKamarDisewa(): Kamar? = kamarDisewa
+
+    fun pesanKamar(kamar: Kamar): Boolean {
+        if (kamarDisewa != null) {
+            println("[Penyewa] $nama sudah memiliki kamar.")
+            return false
+        }
+        val berhasil = kamar.pesan()
+        if (berhasil) {
+            kamarDisewa = kamar
+            println("[Penyewa] $nama berhasil menyewa Kamar ${kamar.getNomorKamar()}.")
+        }
+        return berhasil
+    }
+
+    fun bayarTagihan(bapakKos: BapakKos): Boolean {
+        val kamar = kamarDisewa
+        if (kamar == null) {
+            println("[Penyewa] $nama tidak punya kamar aktif.")
+            return false
+        }
+        val tagihan = kamar.getHargaSewa()
+        return if (saldo >= tagihan) {
+            saldo -= tagihan
+            bapakKos.terimaPembayaran(tagihan)
+            println("[Penyewa] $nama berhasil membayar tagihan.")
+            println("  Tagihan    : Rp${tagihan.toLong()}")
+            println("  Sisa Saldo : Rp${saldo.toLong()}")
+            true
+        } else {
+            println("[Penyewa] GAGAL: Saldo $nama tidak cukup.")
+            println("  Saldo      : Rp${saldo.toLong()}")
+            println("  Tagihan    : Rp${tagihan.toLong()}")
+            false
+        }
+    }
+
+    fun printInfo() {
+        println("  Nama   : $nama")
+        println("  NIM    : $nim")
+        println("  Saldo  : Rp${saldo.toLong()}")
+        println("  Kamar  : ${kamarDisewa?.getNomorKamar() ?: "Belum ada"}")
+    }
+}
+
+// ============================================================
+// MAIN - Simulasi Skenario Kost-Hub
+// ============================================================
+fun main() {
+    println("==============================")
+    println("  KOST-HUB: Manajemen Kos")
+    println("==============================")
+
+    // Inisialisasi BapakKos
+    val bapakKos = BapakKos(
+        idBapakKos = "BK-001",
+        nama       = "Pak Budi",
+        noRekening = "1234-5678-9012"
+    )
+
+    // Buat kamar
+    val kamar1 = Kamar("K-001", 101, "Standar", 800000.0)
+    val kamar2 = Kamar("K-002", 102, "AC",      1200000.0)
+    val kamar3 = Kamar("K-003", 103, "VIP",     1800000.0)
+
+    println()
+    bapakKos.tambahKamar(kamar1)
+    bapakKos.tambahKamar(kamar2)
+    bapakKos.tambahKamar(kamar3)
+
+    // Buat penyewa
+    val penyewa1 = Penyewa("22001", "Andi",  "andi@email.com",  2000000.0)
+    val penyewa2 = Penyewa("22002", "Rini",  "rini@email.com",  500000.0)
+    val penyewa3 = Penyewa("22003", "Dimas", "dimas@email.com", 3000000.0)
+
+    // SKENARIO 1: Pemesanan Kamar
+    println()
+    println("------------------------------")
+    println("  SKENARIO 1: Pemesanan Kamar")
+    println("------------------------------")
+    penyewa1.pesanKamar(kamar1)
+    penyewa3.pesanKamar(kamar3)
+
+    // SKENARIO 2: Kamar Sudah Terisi
+    println()
+    println("------------------------------")
+    println("  SKENARIO 2: Kamar Terisi")
+    println("------------------------------")
+    penyewa2.pesanKamar(kamar1)
+
+    // SKENARIO 3: Penyewa 2 Coba Kamar Lain
+    println()
+    println("------------------------------")
+    println("  SKENARIO 3: Kamar Lain")
+    println("------------------------------")
+    penyewa2.pesanKamar(kamar2)
+
+    // SKENARIO 4: Pembayaran Tagihan
+    println()
+    println("------------------------------")
+    println("  SKENARIO 4: Bayar Tagihan")
+    println("------------------------------")
+    penyewa1.bayarTagihan(bapakKos)
+    println()
+    penyewa2.bayarTagihan(bapakKos)
+    println()
+    penyewa3.bayarTagihan(bapakKos)
+
+    // Laporan Akhir Penyewa
+    println()
+    println("==============================")
+    println("  LAPORAN AKHIR PENYEWA")
+    println("==============================")
+    println("  [1] Andi")
+    penyewa1.printInfo()
+    println("  [2] Rini")
+    penyewa2.printInfo()
+    println("  [3] Dimas")
+    penyewa3.printInfo()
+
+    // Laporan BapakKos
+    println()
+    bapakKos.lihatLaporan()
+
+    println()
+    println("==============================")
+    println("  Selesai.")
+    println("==============================")
+}
